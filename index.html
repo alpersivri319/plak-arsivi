@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plak Arşivi</title>
+<meta name="description" content="Kişisel albüm puanlama arşivi: albümleri dinle, şarkı şarkı puanla, zevkini yıllar içinde takip et.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%231b1411%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2216%22 fill=%22%23d8402a%22/%3E%3C/svg%3E">
+</head>
+<body>
+
+<section class="auth" id="auth">
+  <div class="aw">
+    <div class="ab0"><div class="rec"><div class="disc" style="--lab:#f1b83a"></div></div></div>
+    <form id="auF" class="af">
+      <h1>Plak Arşivi</h1>
+      <p class="sub">Her gün bir albüm dinle, şarkı şarkı puanla, zevkinin yıllar içinde nasıl değiştiğini gör. Arşivin sadece sana açık.</p>
+      <h2 id="auT">Arşivine giriş yap</h2>
+      <label id="auEmailL">E-posta<input id="auEmail" type="email" autocomplete="email" required></label>
+      <label id="auPassL">Şifre<input id="auPass" type="password" autocomplete="current-password" minlength="6"></label>
+      <button class="pri" id="auGo" type="submit">Giriş yap</button>
+      <p id="auMsg" class="am" role="status"></p>
+      <p id="auSw" class="asw"></p>
+    </form>
+  </div>
+</section>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Plak Arşivi</h1>
+      <p class="sub">Senin albüm defterin. Her gün bir albüm dinle, şarkı şarkı puanla, zevkinin yıllar içinde nasıl değiştiğini gör.</p>
+      <div class="nums" id="nums"></div>
+      <div class="acts"><button class="pri" id="addBtn" type="button">+ Albüm ekle</button></div>
+    </div>
+    <div id="now"></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Bölümler"><div class="wrap" id="tabs">
+  <a href="#arsiv" data-v="arsiv">Arşiv</a>
+  <a href="#istatistik" data-v="istatistik">İstatistik</a>
+  <a href="#karsilastir" data-v="karsilastir">Karşılaştır</a>
+</div></nav>
+
+<main id="v-arsiv" class="wrap view">
+  <div class="bar">
+    <h2>Raf<small id="cnt"></small></h2>
+    <input id="fq" type="search" placeholder="Albüm ya da sanatçı ara" aria-label="Ara">
+    <select id="fg" aria-label="Tür"><option value="">Tüm türler</option></select>
+    <select id="fd" aria-label="On yıl"><option value="">Tüm yıllar</option></select>
+    <select id="fs" aria-label="Sıralama">
+      <option value="date">Son dinlenen</option><option value="dateA">İlk dinlenen</option>
+      <option value="ovr">OVR yüksek</option><option value="ovrA">OVR düşük</option>
+      <option value="year">Çıkış yılı yeni</option><option value="yearA">Çıkış yılı eski</option>
+      <option value="az">A–Z</option>
+    </select>
+  </div>
+  <div class="msg" id="msg">Arşiv yükleniyor…</div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section id="v-istatistik" class="wrap view sv hide">
+  <h2 class="lead" id="lead">İstatistikler</h2>
+  <p id="leadP"></p>
+  <div class="big" id="big"></div>
+  <div class="crit3" id="crit3"></div>
+  <div class="chart">
+    <h2>Çıkış yılı ve puan</h2>
+    <p class="tiny">Her nokta bir albüm. Yukarıdakiler daha yüksek puanlı.</p>
+    <svg id="scatter" role="img" aria-label="Albümlerin çıkış yılına göre OVR puanları"></svg>
+  </div>
+  <div class="sg">
+    <div><h2>En iyi albümler</h2><ol class="top" id="sBestA"></ol></div>
+    <div><h2>En az beğenilenler</h2><ol class="top" id="sWorstA"></ol></div>
+    <div><h2>En iyi şarkılar</h2><ol class="top" id="sTop"></ol></div>
+    <div><h2>En iyi sanatçılar</h2><p class="tiny">Albüm ortalamasına göre, ilk 20.</p><ol class="top" id="sArt"></ol></div>
+    <div><h2>En iyi harmoniler</h2><ol class="top" id="sK_harmoni"></ol></div>
+    <div><h2>En iyi konseptler</h2><ol class="top" id="sK_konsept"></ol></div>
+    <div><h2>En iyi görseller</h2><ol class="top" id="sK_gorsel"></ol></div>
+    <div><h2>Beklenti ve gerçek</h2><div id="sExp"></div></div>
+    <div><h2>Tür dağılımı</h2><p class="tiny">Albüm sayısı ve ortalama OVR.</p><div id="sGen"></div></div>
+    <div><h2>Sanatçı dağılımı</h2><p class="tiny">En çok albümünü dinlediğin sanatçılar.</p><div id="sArtN"></div></div>
+    <div><h2>Çıkış yılları</h2><p class="tiny">On yıllara göre albüm sayısı.</p><div id="sDec"></div></div>
+    <div><h2>Aylık puanlar</h2><p class="tiny">Dinlediğin aya göre albüm sayısı ve ortalama OVR.</p><div id="sMon"></div></div>
+    <div><h2>Yıllık puanlar</h2><p class="tiny">Dinlediğin yıla göre.</p><div id="sYr"></div></div>
+  </div>
+</section>
+
+<section id="v-karsilastir" class="wrap view sv hide"><div id="cmp"></div></section>
+
+<footer class="foot" id="foot">
+  <div class="wrap">
+    <p><b>Yedek</b><br>Arşivin hesabında saklanıyor, her cihazdan açılır. Ara sıra yedek almak yine de iyi fikir; yedeği "Yedekten geri yükle" ile geri açabilirsin.</p>
+    <button type="button" id="exCopy">Yedeği kopyala</button>
+    <button type="button" id="exJson">JSON indir</button>
+    <button type="button" id="exCsv">CSV indir</button>
+    <button type="button" id="imBtn">Yedekten geri yükle</button>
+    <input type="file" id="imFile" data-live accept="application/json,.json,.txt" hidden>
+    <span class="acct"><span id="who"></span><button type="button" id="logout">Çıkış yap</button></span>
+    <p class="tiny" id="exMsg" style="flex-basis:100%;color:inherit;opacity:.8" role="status"></p>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-label="Albüm"><div id="dbody" style="position:relative"></div><input type="file" id="cvf" data-live accept="image/*" hidden></dialog>
+
+<dialog id="add" aria-label="Albüm ekle">
+  <form class="fm" id="addF" style="position:relative">
+    <button type="button" class="x" id="addX" aria-label="Kapat">×</button>
+    <h2>Albüm ekle</h2>
+    <label>Albümü bul<div class="find"><input id="aq" data-live placeholder="Örn. Ezhel - Müptezhel" autocomplete="off"><button type="button" id="aFind">Ara</button></div></label>
+    <p id="st"></p>
+    <ul class="mbres" id="aRes"></ul>
+    <p class="tiny" style="margin:0">Bilgiler MusicBrainz'den gelir. Bulamazsan aşağıya kendin yazabilirsin.</p>
+    <div class="two">
+      <label>Sanatçı<input id="aArt" required></label>
+      <label>Albüm<input id="aTit" required></label>
+    </div>
+    <div class="two">
+      <label>Çıkış yılı<input id="aYr" inputmode="numeric"></label>
+      <label>Tür<input id="aGen" list="genres"></label>
+      <label>Dinlediğim gün<input id="aDate" type="date"></label>
+    </div>
+    <label>Beklenti puanı: dinlemeden önce sence kaç alır?<input id="aExp" inputmode="decimal" placeholder="Örn. 7,5" autocomplete="off"></label>
+    <label>Şarkılar (her satıra bir şarkı, sırasıyla)<textarea id="aTr" placeholder="Şarkı 1&#10;Şarkı 2&#10;Şarkı 3"></textarea></label>
+    <div class="acts"><button class="pri" type="submit">Arşive ekle</button></div>
+  </form>
+  <datalist id="genres"></datalist>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="archive.js"></script>
+<script src="stats.js"></script>
+<script src="compare.js"></script>
+<script src="mb.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
