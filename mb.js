@@ -1,15 +1,16 @@
 /* MusicBrainz ile albüm arama (ücretsiz, anahtarsız). Kapaklar Cover Art Archive'dan.
+   İstekler /api/mb aracısından geçer: tarayıcı User-Agent gönderemediği için MusicBrainz
+   doğrudan gelen istekleri sık sık reddeder. Aracı kendini tanıtır ve sonuçları önbelleğe alır.
    MusicBrainz saniyede bir istek ister: istekler sıraya alınır. */
 (() => {
 'use strict';
 const {$, esc} = P;
-const API = 'https://musicbrainz.org/ws/2/';
 let last = 0, picked = null;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /* MusicBrainz yoğunken 503 döner: en fazla 4 deneme, giderek uzayan beklemelerle */
 async function mb(path, tries = 0) {
   const gap = Date.now() - last; if (gap < 1100) await wait(1100 - gap); last = Date.now();
-  const r = await fetch(API + path + (path.includes('?') ? '&' : '?') + 'fmt=json', {headers:{Accept:'application/json'}});
+  const r = await fetch('/api/mb?p=' + encodeURIComponent(path), {headers:{Accept:'application/json'}});
   if ((r.status === 503 || r.status === 429) && tries < 3) { st(tries ? 'MusicBrainz yoğun, tekrar deneniyor…' : $('st').textContent); await wait(1500 * (tries + 1)); return mb(path, tries + 1); }
   if (r.status === 503 || r.status === 429) throw Object.assign(new Error('busy'), {busy:true});
   if (!r.ok) throw new Error('MusicBrainz ' + r.status);
