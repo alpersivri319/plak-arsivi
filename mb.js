@@ -6,10 +6,12 @@ const {$, esc} = P;
 const API = 'https://musicbrainz.org/ws/2/';
 let last = 0, picked = null;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function mb(path) {
+/* MusicBrainz yoğunken 503 döner: en fazla 4 deneme, giderek uzayan beklemelerle */
+async function mb(path, tries = 0) {
   const gap = Date.now() - last; if (gap < 1100) await wait(1100 - gap); last = Date.now();
   const r = await fetch(API + path + (path.includes('?') ? '&' : '?') + 'fmt=json', {headers:{Accept:'application/json'}});
-  if (r.status === 503) { await wait(1500); return mb(path); }
+  if ((r.status === 503 || r.status === 429) && tries < 3) { st(tries ? 'MusicBrainz yoğun, tekrar deneniyor…' : $('st').textContent); await wait(1500 * (tries + 1)); return mb(path, tries + 1); }
+  if (r.status === 503 || r.status === 429) throw Object.assign(new Error('busy'), {busy:true});
   if (!r.ok) throw new Error('MusicBrainz ' + r.status);
   return r.json();
 }
@@ -31,7 +33,7 @@ async function search() {
     if (!L.length) { st('Bulunamadı. "Sanatçı - Albüm" şeklinde yazmayı dene ya da bilgileri aşağıya kendin yaz.'); return; }
     st('Doğru albümü seç:');
     $('aRes').innerHTML = L.map(g => `<li><button type="button" data-g="${esc(g.id)}"><span class="th"><img src="https://coverartarchive.org/release-group/${esc(g.id)}/front-250" alt="" loading="lazy" onerror="this.remove()"></span><span><b>${esc(g.title)}</b><small>${esc(credit(g['artist-credit']))}${g['first-release-date'] ? ' · ' + esc(g['first-release-date'].slice(0, 4)) : ''}${g['primary-type'] ? ' · ' + esc(g['primary-type']) : ''}</small></span></button></li>`).join('');
-  } catch (e) { st('Arama şu an çalışmadı. Bilgileri aşağıya kendin yazabilirsin.', true); }
+  } catch (e) { st(e.busy ? 'MusicBrainz şu an çok yoğun. Birkaç saniye sonra tekrar "Ara"ya bas.' : 'Arama şu an çalışmadı. Bilgileri aşağıya kendin yazabilirsin.', true); }
   finally { b.disabled = false; }
 }
 async function pick(id) {
@@ -50,7 +52,7 @@ async function pick(id) {
     picked = {id, coverUrl:`https://coverartarchive.org/release-group/${id}/front-500`, mbid:id};
     $('aRes').innerHTML = '';
     st(tracks.length ? `${tracks.length} şarkı geldi. Kontrol edip arşive ekle.` : 'Bu albümün şarkı listesi MusicBrainz\'de yok, aşağıya kendin yaz.');
-  } catch (e) { st('Şarkı listesi alınamadı. Bilgileri kendin yazabilirsin.', true); }
+  } catch (e) { st(e.busy ? 'MusicBrainz şu an çok yoğun. Birkaç saniye sonra albüme tekrar tıkla.' : 'Şarkı listesi alınamadı. Bilgileri kendin yazabilirsin.', true); }
 }
 $('aFind').addEventListener('click', search);
 $('aq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
