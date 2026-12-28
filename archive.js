@@ -100,7 +100,7 @@ $('addX').addEventListener('click', () => $('add').close());
 $('addF').addEventListener('submit', async e => { e.preventDefault(); if (!P.store.user) return;
   const names = $('aTr').value.split('\n').map(s => s.replace(/^\s*\d+[.)-]?\s+/, '').trim()).filter(Boolean);
   const a = {id:'a' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), artist:$('aArt').value.trim(), title:$('aTit').value.trim(), year:$('aYr').value.replace(/\D/g,'').slice(0,4), genre:$('aGen').value.trim(), listenedAt:$('aDate').value || today(), expect:pnum($('aExp').value), fav:'', weak:'', note:'', harmoni:null, konsept:null, gorsel:null, tracks:names.map(n => ({name:n, score:null})), createdAt:Date.now()};
-  const mp = P.mbPicked?.(); if (mp && mp.coverUrl) { a.coverUrl = mp.coverUrl; a.mbid = mp.mbid; }
+  const mp = P.mbPicked?.(); if (mp && mp.coverUrl) a.coverUrl = mp.coverUrl; if (mp && mp.deezerId) a.deezerId = mp.deezerId;
   try { await put(a); $('add').close(); $('addF').reset(); if (!S.albums.find(x => x.id === a.id)) S.albums.push(a); openAlbum(a.id); } catch (err) { $('st').textContent = 'Kaydedilemedi: ' + (err && err.message || 'hata'); }
 });
 

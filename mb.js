@@ -1,59 +1,56 @@
-/* MusicBrainz ile albüm arama (ücretsiz, anahtarsız). Kapaklar Cover Art Archive'dan.
-   İstekler /api/mb aracısından geçer: tarayıcı User-Agent gönderemediği için MusicBrainz
-   doğrudan gelen istekleri sık sık reddeder. Aracı kendini tanıtır ve sonuçları önbelleğe alır.
-   MusicBrainz saniyede bir istek ister: istekler sıraya alınır. */
+/* Deezer ile albüm arama (ücretsiz, anahtarsız). Şarkı listesi, çıkış yılı, tür ve kapak gelir.
+   Deezer tarayıcıya doğrudan JSON vermediği için JSONP (script etiketi) ile çağrılır.
+   Sınır kullanıcının kendi IP'sine uygulanır ve geniştir (5 saniyede 50 istek). */
 (() => {
 'use strict';
 const {$, esc} = P;
-let last = 0, picked = null;
-const wait = ms => new Promise(r => setTimeout(r, ms));
-/* MusicBrainz yoğunken 503 döner: en fazla 4 deneme, giderek uzayan beklemelerle */
-async function mb(path, tries = 0) {
-  const gap = Date.now() - last; if (gap < 1100) await wait(1100 - gap); last = Date.now();
-  const r = await fetch('/api/mb?p=' + encodeURIComponent(path), {headers:{Accept:'application/json'}});
-  if ((r.status === 503 || r.status === 429) && tries < 3) { st(tries ? 'MusicBrainz yoğun, tekrar deneniyor…' : $('st').textContent); await wait(1500 * (tries + 1)); return mb(path, tries + 1); }
-  if (r.status === 503 || r.status === 429) throw Object.assign(new Error('busy'), {busy:true});
-  if (!r.ok) throw new Error('MusicBrainz ' + r.status);
-  return r.json();
-}
-const credit = ac => (ac || []).map(c => (c.name || c.artist?.name || '') + (c.joinphrase || '')).join('').trim();
-const q = s => '"' + s.replace(/["\\]/g, ' ').trim() + '"';
-function buildQuery(text) {
-  const m = text.split(/\s+[–—-]\s+/);
-  const base = m.length >= 2 ? `artist:${q(m[0])} AND releasegroup:${q(m.slice(1).join(' - '))}` : text.replace(/[":\\()[\]{}^~*?!+&|\/]/g, ' ');
-  return base + ' AND primarytype:(album OR ep)';
+const API = 'https://api.deezer.com/';
+let picked = null, seq = 0;
+function dz(path) {
+  return new Promise((res, rej) => {
+    const cb = '__dz' + Date.now().toString(36) + (seq++);
+    const s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('timeout')); }, 10000);
+    window[cb] = d => { done(); d && d.error ? rej(Object.assign(new Error(d.error.message || 'deezer'), {busy:d.error.code === 4})) : res(d); };
+    s.onerror = () => { done(); rej(new Error('network')); };
+    s.src = API + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.head.append(s);
+  });
 }
 const st = (t, err) => { const el = $('st'); el.textContent = t; el.style.color = err ? 'var(--red)' : ''; };
+const httpsOnly = u => /^https:\/\/[\w.-]+\.dzcdn\.net\//.test(String(u || '')) ? String(u) : '';
+const TYPE = {album:'Albüm', ep:'EP', single:'Single', compile:'Derleme'};
 
 async function search() {
-  const text = $('aq').value.trim(); if (!text) return;
+  const text = $('aq').value.trim().replace(/\s+[–—-]\s+/g, ' '); if (!text) return;
   const b = $('aFind'); b.disabled = true; st('Aranıyor…'); $('aRes').innerHTML = '';
   try {
-    const j = await mb('release-group/?limit=8&query=' + encodeURIComponent(buildQuery(text)));
-    const L = (j['release-groups'] || []).filter(g => g.score == null || g.score >= 40);
-    if (!L.length) { st('Bulunamadı. "Sanatçı - Albüm" şeklinde yazmayı dene ya da bilgileri aşağıya kendin yaz.'); return; }
+    const d = await dz('search/album?limit=10&q=' + encodeURIComponent(text));
+    const L = (d.data || []).filter(a => a && a.id && a.title);
+    if (!L.length) { st('Bulunamadı. Sanatçı ve albüm adını kontrol et ya da bilgileri aşağıya kendin yaz.'); return; }
     st('Doğru albümü seç:');
-    $('aRes').innerHTML = L.map(g => `<li><button type="button" data-g="${esc(g.id)}"><span class="th"><img src="https://coverartarchive.org/release-group/${esc(g.id)}/front-250" alt="" loading="lazy" onerror="this.remove()"></span><span><b>${esc(g.title)}</b><small>${esc(credit(g['artist-credit']))}${g['first-release-date'] ? ' · ' + esc(g['first-release-date'].slice(0, 4)) : ''}${g['primary-type'] ? ' · ' + esc(g['primary-type']) : ''}</small></span></button></li>`).join('');
-  } catch (e) { st(e.busy ? 'MusicBrainz şu an çok yoğun. Birkaç saniye sonra tekrar "Ara"ya bas.' : 'Arama şu an çalışmadı. Bilgileri aşağıya kendin yazabilirsin.', true); }
+    $('aRes').innerHTML = L.map(a => `<li><button type="button" data-g="${esc(a.id)}"><span class="th">${httpsOnly(a.cover_medium) ? `<img src="${esc(httpsOnly(a.cover_medium))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span><b>${esc(a.title)}</b><small>${esc(a.artist?.name || '')} · ${esc(TYPE[a.record_type] || 'Albüm')} · ${esc(a.nb_tracks || '?')} şarkı</small></span></button></li>`).join('');
+  } catch (e) { st('Arama şu an çalışmadı. Birkaç saniye sonra tekrar dene ya da bilgileri aşağıya kendin yaz.', true); }
   finally { b.disabled = false; }
 }
 async function pick(id) {
+  if (!/^\d{1,15}$/.test(String(id))) return;
   st('Şarkı listesi alınıyor…');
   try {
-    const g = await mb(`release-group/${encodeURIComponent(id)}?inc=genres+artist-credits`);
-    const rj = await mb(`release?release-group=${encodeURIComponent(id)}&status=official&inc=recordings+media&limit=25`);
-    const rel = (rj.releases || []).filter(r => (r.media || []).some(m => (m.tracks || []).length))
-      .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.media || []).reduce((n, m) => n + (m['track-count'] || 0), 0) - (b.media || []).reduce((n, m) => n + (m['track-count'] || 0), 0))[0];
-    const tracks = rel ? rel.media.flatMap(m => (m.tracks || []).map(t => t.title || t.recording?.title || '')).filter(Boolean) : [];
-    const genre = (g.genres || []).sort((a, b) => (b.count || 0) - (a.count || 0))[0]?.name || '';
-    $('aArt').value = credit(g['artist-credit']); $('aTit').value = g.title || '';
-    $('aYr').value = (g['first-release-date'] || '').slice(0, 4);
-    if (genre) $('aGen').value = genre.replace(/(^|\s|-)\p{L}/gu, c => c.toLocaleUpperCase('tr'));
-    $('aTr').value = tracks.join('\n');
-    picked = {id, coverUrl:`https://coverartarchive.org/release-group/${id}/front-500`, mbid:id};
+    const a = await dz('album/' + id);
+    let tracks = (a.tracks?.data || []);
+    if (a.nb_tracks && tracks.length < a.nb_tracks) { const t = await dz(`album/${id}/tracks?limit=300`); tracks = t.data || tracks; }
+    const names = tracks.map(t => t.title || t.title_short || '').filter(Boolean);
+    $('aArt').value = a.artist?.name || ''; $('aTit').value = a.title || '';
+    $('aYr').value = String(a.release_date || '').slice(0, 4);
+    const g = a.genres?.data?.[0]?.name || ''; if (g) $('aGen').value = g;
+    $('aTr').value = names.join('\n');
+    const cover = httpsOnly(a.cover_xl) || httpsOnly(a.cover_big) || '';
+    picked = {coverUrl:cover, deezerId:String(id)};
     $('aRes').innerHTML = '';
-    st(tracks.length ? `${tracks.length} şarkı geldi. Kontrol edip arşive ekle.` : 'Bu albümün şarkı listesi MusicBrainz\'de yok, aşağıya kendin yaz.');
-  } catch (e) { st(e.busy ? 'MusicBrainz şu an çok yoğun. Birkaç saniye sonra albüme tekrar tıkla.' : 'Şarkı listesi alınamadı. Bilgileri kendin yazabilirsin.', true); }
+    st(names.length ? `${names.length} şarkı geldi. Kontrol edip arşive ekle.` : 'Bu albümün şarkı listesi gelmedi, aşağıya kendin yaz.');
+  } catch (e) { st('Şarkı listesi alınamadı. Bilgileri kendin yazabilirsin.', true); }
 }
 $('aFind').addEventListener('click', search);
 $('aq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });

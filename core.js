@@ -59,7 +59,7 @@ function artistIndex() {
 }
 
 /* ---- görseller ---- */
-const coverOk = u => /^https:\/\/(coverartarchive\.org|archive\.org|[\w.-]+\.archive\.org)\//.test(String(u || ''));
+const coverOk = u => /^https:\/\/(coverartarchive\.org|archive\.org|[\w.-]+\.archive\.org|[\w.-]+\.dzcdn\.net)\//.test(String(u || ''));
 function sleeve(a) { const art = drawSleeve(a); return coverOk(a.coverUrl) ? `<div class="cv">${art}<img src="${esc(a.coverUrl)}" alt="${esc(a.title)} kapağı" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>` : art; }
 function drawSleeve(a) {
   const h = hash((a.artist||'')+'|'+(a.title||'')); const [bg,fg] = PAL[h%PAL.length]; const [b2] = PAL[(h>>>4)%PAL.length]; const p = (h>>>8)%4; const c2 = b2 === bg ? fg : b2; let art = '';
